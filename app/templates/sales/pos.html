@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block title %}POS Terminal - Chemist POS{% endblock %}
+
+{% block content %}
+<div class="h-full flex gap-8">
+    <!-- Left: Medicine List -->
+    <div class="flex-1 flex flex-col gap-6">
+        <!-- Search & Category Filters -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6">
+            <div class="relative">
+                <i class="fa-solid fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                <input type="text" id="medicineSearch" placeholder="Scan barcode or type medicine name..." class="w-full pl-12 pr-12 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-sky-500 outline-none font-bold text-gray-700 text-lg">
+                <div class="absolute right-4 top-1/2 -translate-y-1/2 bg-white border border-gray-100 px-2 py-1 rounded text-[10px] font-bold text-gray-400">F1</div>
+            </div>
+
+            <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                <button onclick="filterCategory('All')" class="category-btn bg-sky-500 text-white px-6 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-md shadow-sky-100">All</button>
+                <button onclick="filterCategory('Antibiotics')" class="category-btn bg-white border border-gray-100 px-6 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all whitespace-nowrap">Antibiotics</button>
+                <button onclick="filterCategory('Analgesics')" class="category-btn bg-white border border-gray-100 px-6 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all whitespace-nowrap">Analgesics</button>
+                <button onclick="filterCategory('Vitamins')" class="category-btn bg-white border border-gray-100 px-6 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all whitespace-nowrap">Vitamins</button>
+                <button onclick="filterCategory('Cardiology')" class="category-btn bg-white border border-gray-100 px-6 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all whitespace-nowrap">Cardiology</button>
+                <button onclick="filterCategory('Dermatology')" class="category-btn bg-white border border-gray-100 px-6 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all whitespace-nowrap">Dermatology</button>
+            </div>
+        </div>
+
+        <!-- Medicine Grid -->
+        <div class="flex-1 overflow-y-auto pr-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="medicineGrid">
+            {% for med in (medicines or [
+                {'name': 'Amoxicillin 500mg', 'cat': 'Antibiotics', 'form': 'Capsule', 'buying_price': 1250.00, 'stock': 45, 'rx': true},
+                {'name': 'Paracetamol 650mg', 'cat': 'Analgesics', 'form': 'Tablet', 'buying_price': 425.00, 'stock': 120, 'rx': false},
+                {'name': 'Vitamin C 1000mg', 'cat': 'Vitamins', 'form': 'Effervescent', 'buying_price': 1800.00, 'stock': 12, 'rx': false, 'restock': true},
+                {'name': 'Atorvastatin 20mg', 'cat': 'Cardiology', 'form': 'Tablet', 'buying_price': 2499.00, 'stock': 30, 'rx': true},
+                {'name': 'Hydrocortisone 1%', 'cat': 'Dermatology', 'form': 'Cream', 'buying_price': 875.00, 'stock': 8, 'rx': false, 'restock': true},
+                {'name': 'Ibuprofen 400mg', 'cat': 'Analgesics', 'form': 'Tablet', 'buying_price': 630.00, 'stock': 85, 'rx': false}
+            ]) %}
+            <div class="medicine-card bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md hover:border-sky-100 transition-all cursor-pointer group flex flex-col justify-between" data-category="{{ med.cat if med.cat is defined else med.category }}" onclick="addToCart('{{ med.name }}', {{ med.buying_price }})">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-xl flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-pills"></i>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] font-medium text-gray-400 uppercase">Cost</span>
+                            <p class="text-lg font-extrabold text-gray-600">Ksh {{ "%.2f"|format(med.buying_price) }}</p>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <div class="flex items-center gap-2 mb-1">
+                            <h3 class="text-sm font-bold text-gray-800">{{ med.name }}</h3>
+                            {% if med.rx %}
+                            <span class="bg-orange-50 text-orange-500 px-1.5 py-0.5 rounded text-[8px] font-bold border border-orange-100">RX</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-[10px] font-medium text-gray-400 uppercase tracking-tighter">{{ med.cat if med.cat is defined else med.category }} • {{ med.form }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[10px] font-bold {% if med.stock < 15 %}text-rose-500{% else %}text-emerald-500{% endif %}">{{ med.stock }} in stock</p>
+                        {% if med.restock %}
+                        <p class="text-[8px] font-bold text-rose-300 uppercase italic">⚠ Restock soon</p>
+                        {% endif %}
+                    </div>
+                    <button class="w-8 h-8 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white transition-all shadow-sm">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right: Active Cart -->
+    <div class="w-[400px] bg-white rounded-3xl border border-gray-100 shadow-sm flex flex-col">
+        <!-- Cart Header -->
+        <div class="p-8 border-b border-gray-50 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-sky-500 text-white rounded-xl flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-gray-800">Active Cart</h3>
+                    <p class="text-[10px] text-gray-400 font-medium" id="itemCount">0 items added</p>
+                </div>
+            </div>
+            <button onclick="clearCart()" class="text-xs font-bold text-gray-300 hover:text-rose-500 flex items-center gap-2 transition-colors">
+                <i class="fa-solid fa-trash-can"></i>
+                Clear
+            </button>
+        </div>
+
+        <!-- Cart Items -->
+        <div class="flex-1 overflow-y-auto p-8 space-y-4" id="cartItems">
+            <!-- Empty State -->
+            <div id="emptyCart" class="h-full flex flex-col items-center justify-center text-center">
+                <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 relative">
+                    <i class="fa-solid fa-cart-arrow-down text-3xl text-gray-200"></i>
+                    <div class="absolute -top-1 -right-1 w-6 h-6 bg-white rounded-full flex items-center justify-center text-sky-300 shadow-sm border border-gray-100">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                    </div>
+                </div>
+                <h4 class="text-sm font-bold text-gray-800 mb-2">Cart is Empty</h4>
+                <p class="text-[10px] text-gray-400 font-medium px-8 leading-relaxed">Start adding medicines or scan a barcode to begin the sale.</p>
+            </div>
+        </div>
+
+        <!-- Checkout Section -->
+        <div class="p-8 bg-gray-50 rounded-b-3xl space-y-6">
+            <div class="space-y-3">
+                <div class="flex justify-between text-sm font-medium text-gray-400">
+                    <span>Subtotal</span>
+                    <span id="subtotalText">Ksh 0.00</span>
+                </div>
+                <div class="flex justify-between text-sm font-medium">
+                    <span class="text-gray-800">Total Profit/Loss</span>
+                    <span id="profitText" class="font-bold">Ksh 0.00</span>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-gray-200">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-xs font-bold text-gray-800 uppercase tracking-widest">Total Payable</span>
+                    <span class="text-3xl font-extrabold text-sky-500" id="totalText">Ksh 0.00</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <button class="bg-white border border-gray-200 py-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-file-lines"></i>
+                        Preview Receipt
+                    </button>
+                    <button onclick="checkout()" class="bg-sky-500 text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 hover:bg-sky-600 shadow-lg shadow-sky-100 transition-all uppercase tracking-widest">
+                        <i class="fa-solid fa-bolt"></i>
+                        Checkout
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+                <div class="flex items-center gap-1.5 opacity-50">
+                    <i class="fa-regular fa-credit-card text-[10px]"></i>
+                    <span class="text-[9px] font-bold uppercase tracking-tighter">Cards OK</span>
+                </div>
+                <div class="flex items-center gap-1.5 opacity-50">
+                    <i class="fa-solid fa-money-bill-1-wave text-[10px]"></i>
+                    <span class="text-[9px] font-bold uppercase tracking-tighter">Cash OK</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-emerald-500">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                    <span class="text-[9px] font-bold uppercase tracking-tighter">Scanner Active</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let cart = [];
+
+    function filterCategory(category) {
+        // Update button styles
+        const buttons = document.querySelectorAll('.category-btn');
+        buttons.forEach(btn => {
+            btn.classList.remove('bg-sky-500', 'text-white', 'shadow-md', 'shadow-sky-100');
+            btn.classList.add('bg-white', 'border', 'border-gray-100', 'text-gray-500');
+        });
+        
+        event.target.classList.remove('bg-white', 'border', 'border-gray-100', 'text-gray-500');
+        event.target.classList.add('bg-sky-500', 'text-white', 'shadow-md', 'shadow-sky-100');
+
+        // Filter medicine cards
+        const cards = document.querySelectorAll('.medicine-card');
+        cards.forEach(card => {
+            const cardCategory = card.getAttribute('data-category');
+            if (category === 'All' || cardCategory === category) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function addToCart(name, buying_price) {
+        const existing = cart.find(item => item.name === name);
+        if (existing) {
+            existing.qty++;
+        } else {
+            cart.push({ name, buying_price, selling_price: buying_price, qty: 1 });
+        }
+        updateCartUI();
+    }
+
+    function removeFromCart(name) {
+        cart = cart.filter(item => item.name !== name);
+        updateCartUI();
+    }
+
+    function updateQty(name, delta) {
+        const item = cart.find(item => item.name === name);
+        if (item) {
+            item.qty += delta;
+            if (item.qty <= 0) removeFromCart(name);
+        }
+        updateCartUI();
+    }
+
+    function updateSellingPrice(name, value) {
+        const item = cart.find(item => item.name === name);
+        if (item) {
+            item.selling_price = parseFloat(value) || 0;
+            // Update totals without recreating the entire cart UI
+            updateTotalsOnly();
+        }
+    }
+
+    function updateTotalsOnly() {
+        let subtotal = 0;
+        let totalProfit = 0;
+
+        cart.forEach(item => {
+            subtotal += item.selling_price * item.qty;
+            const itemProfit = (item.selling_price - item.buying_price) * item.qty;
+            totalProfit += itemProfit;
+            
+            // Update individual item displays
+            const profitClass = itemProfit >= 0 ? 'text-emerald-500' : 'text-rose-500';
+            const profitSign = itemProfit >= 0 ? '+' : '';
+            
+            // Find and update the specific item's profit/loss display
+            const itemElements = document.querySelectorAll('.cart-item');
+            itemElements.forEach(el => {
+                const itemName = el.getAttribute('data-item-name');
+                if (itemName === item.name) {
+                    const itemTotalSpan = el.querySelector('.item-total');
+                    const profitSpan = el.querySelector('.item-profit');
+                    if (itemTotalSpan) {
+                        itemTotalSpan.textContent = `Ksh ${(item.selling_price * item.qty).toFixed(2)}`;
+                    }
+                    if (profitSpan) {
+                        profitSpan.textContent = `${profitSign}Ksh ${itemProfit.toFixed(2)}`;
+                        profitSpan.className = `text-sm font-extrabold ${profitClass}`;
+                    }
+                }
+            });
+        });
+
+        const profitClass = totalProfit >= 0 ? 'text-emerald-500' : 'text-rose-500';
+        const profitSign = totalProfit >= 0 ? '+' : '';
+
+        document.getElementById('subtotalText').textContent = `Ksh ${subtotal.toFixed(2)}`;
+        document.getElementById('totalText').textContent = `Ksh ${subtotal.toFixed(2)}`;
+        document.getElementById('profitText').textContent = `${profitSign}Ksh ${totalProfit.toFixed(2)}`;
+        document.getElementById('profitText').className = `font-bold ${profitClass}`;
+    }
+
+    function clearCart() {
+        cart = [];
+        updateCartUI();
+    }
+
+    function updateCartUI() {
+        const container = document.getElementById('cartItems');
+        const emptyState = document.getElementById('emptyCart');
+        const itemCount = document.getElementById('itemCount');
+        
+        // Remove all previous items (keeping emptyState if it's there)
+        const items = container.querySelectorAll('.cart-item');
+        items.forEach(item => item.remove());
+
+        if (cart.length === 0) {
+            emptyState.classList.remove('hidden');
+            itemCount.textContent = '0 items added';
+            updateTotals(0, 0);
+            return;
+        }
+
+        emptyState.classList.add('hidden');
+        let subtotal = 0;
+        let totalProfit = 0;
+
+        cart.forEach(item => {
+            subtotal += item.selling_price * item.qty;
+            const itemProfit = (item.selling_price - item.buying_price) * item.qty;
+            totalProfit += itemProfit;
+            
+            const profitClass = itemProfit >= 0 ? 'text-emerald-500' : 'text-rose-500';
+            const profitSign = itemProfit >= 0 ? '+' : '';
+            
+            const div = document.createElement('div');
+            div.className = 'cart-item space-y-3 pb-4 border-b border-gray-100';
+            div.setAttribute('data-item-name', item.name);
+            div.innerHTML = `
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400">
+                            <i class="fa-solid fa-capsules"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">${item.name}</p>
+                            <p class="text-[10px] font-medium text-gray-500">Cost: <span class="font-bold">Ksh ${item.buying_price.toFixed(2)}</span></p>
+                        </div>
+                    </div>
+                    <button onclick="removeFromCart('${item.name}')" class="text-gray-300 hover:text-rose-500 transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="space-y-2">
+                    <div>
+                        <label class="block text-[9px] font-bold text-gray-400 uppercase mb-1.5">Selling Price</label>
+                        <input type="number" step="0.01" value="${item.selling_price.toFixed(2)}" 
+                               oninput="updateSellingPrice('${item.name}', this.value)"
+                               class="w-full bg-white border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold text-gray-700 focus:border-sky-500 focus:ring-0 outline-none">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-100">
+                            <button onclick="updateQty('${item.name}', -1)" class="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600">
+                                <i class="fa-solid fa-minus text-[10px]"></i>
+                            </button>
+                            <span class="w-10 text-center text-xs font-extrabold text-gray-800">${item.qty}</span>
+                            <button onclick="updateQty('${item.name}', 1)" class="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600">
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                            </button>
+                        </div>
+                        <span class="text-xs font-medium text-gray-400">Item Total: <span class="font-bold text-gray-700 item-total">Ksh ${(item.selling_price * item.qty).toFixed(2)}</span></span>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center pt-2 border-t border-gray-50">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase">Profit/Loss</span>
+                    <span class="text-sm font-extrabold ${profitClass} item-profit">${profitSign}Ksh ${itemProfit.toFixed(2)}</span>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+
+        itemCount.textContent = `${cart.length} items added`;
+        updateTotals(subtotal, totalProfit);
+    }
+
+    function updateTotals(subtotal, totalProfit) {
+        const profitClass = totalProfit >= 0 ? 'text-emerald-500' : 'text-rose-500';
+        const profitSign = totalProfit >= 0 ? '+' : '';
+
+        document.getElementById('subtotalText').textContent = `Ksh ${subtotal.toFixed(2)}`;
+        document.getElementById('totalText').textContent = `Ksh ${subtotal.toFixed(2)}`;
+        document.getElementById('profitText').textContent = `${profitSign}Ksh ${totalProfit.toFixed(2)}`;
+        document.getElementById('profitText').className = `font-bold ${profitClass}`;
+    }
+
+    function checkout() {
+        if (cart.length === 0) {
+            alert('Cart is empty!');
+            return;
+        }
+        
+        const subtotal = cart.reduce((acc, item) => acc + (item.selling_price * item.qty), 0);
+        const total = subtotal;
+
+        const checkoutData = {
+            items: cart,
+            customer_id: {{ selected_customer_id if selected_customer_id else 'null' }},
+            total_amount: total,
+            tax: 0,
+            discount: 0
+        };
+
+        fetch('{{ url_for("sales.checkout") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(checkoutData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Sale completed! Receipt ID: ' + data.receipt_id);
+                clearCart();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An unexpected error occurred.');
+        });
+    }
+</script>
+{% endblock %}

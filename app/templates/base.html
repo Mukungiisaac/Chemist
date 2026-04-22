@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Chemist POS{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        :root {
+            --primary-color: {{ ui_theme.primary }};
+            --primary-color-dark: {{ ui_theme.primary_dark }};
+            --primary-color-soft: {{ ui_theme.primary_soft }};
+            --success-color: {{ ui_theme.success }};
+            --danger-color: {{ ui_theme.danger }};
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .sidebar-link.active {
+            background-color: var(--primary-color-soft);
+            color: var(--primary-color);
+            border-right: 4px solid var(--primary-color);
+        }
+        .bg-sky-500 { background-color: var(--primary-color) !important; }
+        .bg-sky-100, .bg-sky-50 { background-color: var(--primary-color-soft) !important; }
+        .text-sky-500, .text-sky-600 { color: var(--primary-color) !important; }
+        .border-sky-500, .border-sky-100, .border-sky-200 { border-color: var(--primary-color) !important; }
+        .focus\:ring-sky-500:focus { --tw-ring-color: var(--primary-color) !important; }
+        .hover\:bg-sky-600:hover, .hover\:bg-sky-500:hover { background-color: var(--primary-color-dark) !important; }
+        .hover\:text-sky-500:hover { color: var(--primary-color) !important; }
+        .shadow-sky-100 { --tw-shadow-color: var(--primary-color-soft) !important; }
+
+        .bg-emerald-500, .text-emerald-500, .text-emerald-600, .border-emerald-100, .border-emerald-500 {
+            color: var(--success-color);
+            border-color: var(--success-color);
+        }
+        .bg-emerald-500 { background-color: var(--success-color) !important; color: #fff !important; }
+
+        .bg-rose-500, .text-rose-500, .text-rose-600, .border-rose-100, .border-rose-500 {
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        .bg-rose-500 { background-color: var(--danger-color) !important; color: #fff !important; }
+
+        /* Sidebar transition */
+        #sidebar {
+            transition: width 0.25s ease;
+            width: 256px;
+        }
+        #sidebar.collapsed {
+            width: 72px;
+        }
+        #sidebar .nav-label,
+        #sidebar .brand-name,
+        #sidebar .bottom-label {
+            transition: opacity 0.15s ease, width 0.25s ease;
+            opacity: 1;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        #sidebar.collapsed .nav-label,
+        #sidebar.collapsed .brand-name,
+        #sidebar.collapsed .bottom-label {
+            opacity: 0;
+            width: 0;
+        }
+        #sidebar .sidebar-link {
+            justify-content: flex-start;
+        }
+        #sidebar.collapsed .sidebar-link {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        #sidebar.collapsed .sidebar-link.active {
+            border-right: none;
+            border-radius: 12px;
+        }
+        /* Tooltip for collapsed state */
+        #sidebar.collapsed .sidebar-link {
+            position: relative;
+        }
+        #sidebar.collapsed .sidebar-link:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: calc(100% + 12px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: #1e293b;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    {% if current_user.is_authenticated %}
+    <aside id="sidebar" class="bg-white border-r border-gray-200 flex flex-col flex-shrink-0 overflow-hidden" style="width:256px; transition: width 0.25s ease;">
+
+        <!-- Header -->
+        <div class="flex items-center px-4 border-b border-gray-100" style="height:64px; min-height:64px;">
+            <!-- Logo + brand — hidden when collapsed -->
+            <div id="logoArea" class="flex items-center gap-3 overflow-hidden transition-all duration-200" style="opacity:1; max-width:200px;">
+                <div class="w-9 h-9 bg-sky-500 rounded-lg flex items-center justify-center text-white text-lg flex-shrink-0">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <span class="text-lg font-bold text-gray-800 whitespace-nowrap">Chemist POS</span>
+            </div>
+            <!-- Hamburger — always visible, pushed right when expanded -->
+            <button onclick="toggleSidebar()" id="hamburgerBtn"
+                    class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-all ml-auto">
+                <i class="fa-solid fa-bars text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Nav Links -->
+        <nav class="flex-1 px-3 py-5 space-y-1 overflow-hidden">
+            <a href="{{ url_for('dashboard') }}" data-tooltip="Dashboard"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if request.path == '/' or request.path == '/dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-gauge-high text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Dashboard</span>
+            </a>
+            <a href="{{ url_for('sales.pos') }}" data-tooltip="POS Terminal"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if '/pos' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-cash-register text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">POS Terminal</span>
+            </a>
+            <a href="{{ url_for('inventory.index') }}" data-tooltip="Inventory"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if '/inventory' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-pills text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Inventory</span>
+            </a>
+            <a href="{{ url_for('sales.history') }}" data-tooltip="Sales History"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if '/sales-history' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-history text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Sales History</span>
+            </a>
+            <a href="{{ url_for('customer.index') }}" data-tooltip="Customers"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if '/customers' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-users text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Customers</span>
+            </a>
+            <a href="{{ url_for('settings.index') }}" data-tooltip="Settings"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-600 rounded-xl hover:bg-gray-100 transition-all {% if '/settings' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-gear text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Settings</span>
+            </a>
+        </nav>
+
+        <!-- Bottom Links -->
+        <div class="px-3 pb-5 border-t border-gray-100 pt-4 space-y-1">
+            <a href="#" data-tooltip="Help Center"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-gray-500 rounded-xl hover:bg-gray-100 transition-all">
+                <i class="fa-solid fa-circle-question text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Help Center</span>
+            </a>
+            <a href="{{ url_for('auth.logout') }}" data-tooltip="Sign Out"
+               class="sidebar-link flex items-center gap-3 px-3 py-3 text-red-500 rounded-xl hover:bg-red-50 transition-all">
+                <i class="fa-solid fa-right-from-bracket text-base flex-shrink-0"></i>
+                <span class="nav-label font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-200">Sign Out</span>
+            </a>
+        </div>
+    </aside>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        {% if current_user.is_authenticated %}
+        <!-- Top Bar -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8">
+            <div class="flex items-center flex-1 max-w-xl">
+                <form action="{{ url_for('inventory.index') }}" method="GET" class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" name="q" value="{{ request.args.get('q', '') if '/inventory' in request.path else '' }}" placeholder="Quick search medicines or SKU..." class="w-full pl-10 pr-4 py-2 bg-gray-100 border-none rounded-lg focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                </form>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <button class="relative text-gray-500 hover:text-sky-500">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-bold">3</span>
+                </button>
+                <div class="flex items-center gap-3 border-l pl-6 border-gray-200">
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-gray-800">{{ current_user.username }}</p>
+                        <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{{ current_user.role }}</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-sky-100 border-2 border-sky-500 flex items-center justify-center text-sky-600 font-bold">
+                        {{ current_user.username[0] | upper }}
+                    </div>
+                </div>
+            </div>
+        </header>
+        {% endif %}
+
+        <div class="flex-1 overflow-y-auto p-8">
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                {% for message in messages %}
+                  <div class="mb-4 p-4 bg-blue-100 border-l-4 border-blue-500 text-blue-700">
+                    {{ message }}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+        
+        <footer class="h-12 bg-white border-t border-gray-200 grid grid-cols-3 items-center px-8 text-[11px] text-gray-400 font-medium">
+            <p>&copy; 2024 Chemist POS. All rights reserved. System v2.4.0</p>
+            <div class="text-center">
+                Developed by <a href="https://www.itechstudio.co.ke/" target="_blank" rel="noopener noreferrer" class="text-sky-500 hover:underline font-semibold">iTech Creative Studio</a>
+            </div>
+            <div class="flex items-center justify-end gap-6">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 bg-emerald-400 rounded-full"></span> System Online</span>
+                <a href="#" class="hover:text-gray-600">Privacy Policy</a>
+                <a href="#" class="hover:text-gray-600">Terms of Service</a>
+            </div>
+        </footer>
+    </main>
+
+    {% block scripts %}{% endblock %}
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+
+        function applyState(collapsed) {
+            const logoArea  = document.getElementById('logoArea');
+            const navLabels = sidebar.querySelectorAll('.nav-label');
+
+            if (collapsed) {
+                sidebar.style.width = '72px';
+                // Hide logo + brand completely
+                logoArea.style.opacity  = '0';
+                logoArea.style.maxWidth = '0';
+                logoArea.style.overflow = 'hidden';
+                logoArea.style.marginRight = '0';
+                // Hide nav labels
+                navLabels.forEach(el => {
+                    el.style.opacity  = '0';
+                    el.style.maxWidth = '0';
+                    el.style.overflow = 'hidden';
+                });
+                // Center nav icons
+                sidebar.querySelectorAll('.sidebar-link').forEach(el => {
+                    el.style.justifyContent = 'center';
+                    el.style.gap = '0';
+                });
+                sidebar.querySelectorAll('.sidebar-link.active').forEach(el => {
+                    el.style.borderRight = 'none';
+                });
+            } else {
+                sidebar.style.width = '256px';
+                // Show logo + brand
+                logoArea.style.opacity  = '1';
+                logoArea.style.maxWidth = '200px';
+                logoArea.style.overflow = '';
+                logoArea.style.marginRight = '';
+                // Show nav labels
+                navLabels.forEach(el => {
+                    el.style.opacity  = '1';
+                    el.style.maxWidth = '200px';
+                    el.style.overflow = '';
+                });
+                // Restore nav alignment
+                sidebar.querySelectorAll('.sidebar-link').forEach(el => {
+                    el.style.justifyContent = '';
+                    el.style.gap = '';
+                });
+                sidebar.querySelectorAll('.sidebar-link.active').forEach(el => {
+                    el.style.borderRight = '';
+                });
+            }
+        }
+
+        function toggleSidebar() {
+            const isCollapsed = sidebar.style.width === '72px';
+            applyState(!isCollapsed);
+            localStorage.setItem('sidebarCollapsed', !isCollapsed ? '1' : '0');
+        }
+
+        // Restore on load — default expanded
+        applyState(localStorage.getItem('sidebarCollapsed') === '1');
+    </script>
+</body>
+</html>

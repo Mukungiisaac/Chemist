@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Sales History - Chemist POS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header Section -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Sales History</h1>
+            <p class="text-gray-500 font-medium mt-1">Review and manage all pharmacy transactions and receipts.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('sales.export_history_pdf', start_date=request.args.get('start_date', ''), end_date=request.args.get('end_date', ''), status=request.args.get('status', '')) }}" class="bg-white border border-gray-200 px-4 py-2.5 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all">
+                <i class="fa-solid fa-download"></i>
+                Export Report
+            </a>
+            <a href="{{ url_for('sales.pos') }}" class="bg-sky-500 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-sky-600 shadow-lg shadow-sky-100 transition-all">
+                <i class="fa-solid fa-cart-plus"></i>
+                New Sale
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Items Sold</p>
+            <h3 class="text-2xl font-extrabold text-gray-800">{{ summary.total_items_sold }}</h3>
+            <p class="text-[10px] text-gray-400 font-bold mt-2">From filtered results</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Revenue</p>
+            <h3 class="text-2xl font-extrabold text-gray-800">Ksh {{ "{:,.2f}".format(summary.total_revenue) }}</h3>
+            <p class="text-[10px] text-gray-400 font-bold mt-2">From filtered results</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Profit / Loss</p>
+            <h3 class="text-2xl font-extrabold {% if summary.profit_loss >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}">
+                Ksh {{ "{:,.2f}".format(summary.profit_loss) }}
+            </h3>
+            <p class="text-[10px] text-gray-400 font-bold mt-2">Revenue minus buying cost</p>
+        </div>
+    </div>
+
+    <!-- Filters & Table -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-8">
+            <form method="GET" action="{{ url_for('sales.history') }}" class="flex flex-wrap items-center gap-4 mb-8">
+                <div class="relative flex-1 max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" placeholder="Search Receipt ID, Customer, or Medicine..." class="w-full pl-11 pr-4 py-3 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-sky-500 outline-none text-sm font-medium">
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="date" name="start_date" value="{{ request.args.get('start_date', '') }}" class="bg-gray-50 border-none rounded-xl px-4 py-3 text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                    <span class="text-gray-300">to</span>
+                    <input type="date" name="end_date" value="{{ request.args.get('end_date', '') }}" class="bg-gray-50 border-none rounded-xl px-4 py-3 text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+                <select name="status" class="bg-gray-50 border-none rounded-xl px-4 py-3 text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                    <option value="" {% if not status_filter %}selected{% endif %}>Status: All</option>
+                    <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="not_sold" {% if status_filter == 'not_sold' %}selected{% endif %}>Not Sold</option>
+                </select>
+                <button type="submit" class="bg-sky-500 text-white px-4 py-3 rounded-xl text-xs font-bold hover:bg-sky-600 transition-all">Apply</button>
+            </form>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-50">
+                            <th class="pb-4">Date & Time</th>
+                            <th class="pb-4">Receipt ID</th>
+                            <th class="pb-4">Customer</th>
+                            <th class="pb-4">Items Count</th>
+                            <th class="pb-4">Selling Price</th>
+                            <th class="pb-4">Buying Price</th>
+                            <th class="pb-4">Profit / Loss</th>
+                            <th class="pb-4">Cashier</th>
+                            <th class="pb-4">Status</th>
+                            <th class="pb-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% for row in sales %}
+                        {% set sale = row.sale %}
+                        <tr class="group hover:bg-gray-50 transition-colors">
+                            <td class="py-5">
+                                <p class="text-sm font-bold text-gray-800">{{ sale.date.strftime('%b %d, %Y, %I:%M %p') }}</p>
+                            </td>
+                            <td class="py-5">
+                                <span class="text-[10px] font-bold text-sky-500 uppercase tracking-tight bg-sky-50 px-2 py-1 rounded">{{ sale.receipt_id }}</span>
+                            </td>
+                            <td class="py-5">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center text-[10px] font-bold text-gray-400">
+                                        {{ (sale.customer.name[0] if sale.customer else 'W') }}
+                                    </div>
+                                    <span class="text-sm font-medium text-gray-700">{{ sale.customer.name if sale.customer else 'Walk-in Customer' }}</span>
+                                </div>
+                            </td>
+                            <td class="py-5 text-sm font-bold text-gray-500">{{ row.items_count }} items</td>
+                            <td class="py-5 text-sm font-extrabold text-gray-800">Ksh {{ "%.2f"|format(row.selling_total) }}</td>
+                            <td class="py-5 text-sm font-bold text-gray-600">Ksh {{ "%.2f"|format(row.buying_total) }}</td>
+                            <td class="py-5 text-sm font-extrabold {% if row.profit_loss >= 0 %}text-emerald-600{% else %}text-rose-500{% endif %}">Ksh {{ "%.2f"|format(row.profit_loss) }}</td>
+                            <td class="py-5 text-xs font-medium text-gray-400">{{ sale.user.username if sale.user else 'Unknown' }}</td>
+                            <td class="py-5">
+                                <span class="px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider {% if row.status == 'completed' %}bg-emerald-50 text-emerald-500 border border-emerald-100{% else %}bg-gray-100 text-gray-500 border border-gray-200{% endif %}">
+                                    {{ 'Completed' if row.status == 'completed' else 'Not Sold' }}
+                                </span>
+                            </td>
+                            <td class="py-5 text-right">
+                                <div class="flex justify-end gap-2">
+                                    <button onclick="viewSale('{{ sale.receipt_id }}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:text-sky-500 hover:bg-white hover:shadow-sm transition-all" title="View Details">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                    <button onclick="printReceipt('{{ sale.receipt_id }}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:text-sky-500 hover:bg-white hover:shadow-sm transition-all" title="Print Receipt">
+                                        <i class="fa-solid fa-print"></i>
+                                    </button>
+                                    <button onclick="deleteSale('{{ sale.id }}', '{{ sale.receipt_id }}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:text-rose-500 hover:bg-white hover:shadow-sm transition-all" title="Delete Sale">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="py-10 text-center text-gray-400 font-medium">No transactions found for selected filters.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="mt-8 flex items-center justify-between border-t border-gray-50 pt-6">
+                <p class="text-xs font-medium text-gray-400">Showing 1-4 of 1,248 results</p>
+                <div class="flex items-center gap-2">
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 bg-gray-50">1</button>
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all">2</button>
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all">3</button>
+                    <button class="px-3 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all uppercase">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function viewSale(receiptId) {
+        // Create modal to show sale details
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6';
+        modal.innerHTML = `
+            <div class="bg-white w-full max-w-2xl rounded-3xl p-8 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Sale Details</h2>
+                    <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div class="bg-gray-50 p-4 rounded-xl">
+                        <p class="text-sm font-bold text-gray-800">Receipt ID: ${receiptId}</p>
+                        <p class="text-xs text-gray-500 mt-1">Loading sale details...</p>
+                    </div>
+                    <div class="text-center py-8">
+                        <div class="animate-spin w-8 h-8 border-2 border-sky-500 border-t-transparent rounded-full mx-auto"></div>
+                        <p class="text-sm text-gray-500 mt-2">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        // Here you would typically fetch sale details from the server
+        setTimeout(() => {
+            modal.querySelector('.text-center').innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Items:</span>
+                        <span class="text-sm font-bold">3 items</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Total:</span>
+                        <span class="text-sm font-bold">Ksh 1,250.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Payment:</span>
+                        <span class="text-sm font-bold text-emerald-500">Completed</span>
+                    </div>
+                </div>
+            `;
+        }, 1000);
+    }
+
+    function printReceipt(receiptId) {
+        // Create a print window
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Receipt ${receiptId}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        .header { text-align: center; margin-bottom: 20px; }
+                        .receipt-id { font-weight: bold; font-size: 18px; }
+                        .details { margin: 20px 0; }
+                        .total { font-weight: bold; font-size: 16px; margin-top: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>Chemist POS</h2>
+                        <p class="receipt-id">Receipt: ${receiptId}</p>
+                        <p>Date: ${new Date().toLocaleDateString()}</p>
+                    </div>
+                    <div class="details">
+                        <p>Items: 3</p>
+                        <p>Subtotal: Ksh 1,250.00</p>
+                        <p class="total">Total: Ksh 1,250.00</p>
+                    </div>
+                    <div style="text-align: center; margin-top: 30px;">
+                        <p>Thank you for your business!</p>
+                    </div>
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    function deleteSale(saleId, receiptId) {
+        if (confirm(`Are you sure you want to delete sale ${receiptId}? This action cannot be undone.`)) {
+            // Show loading state
+            const button = event.target.closest('button');
+            const originalContent = button.innerHTML;
+            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            button.disabled = true;
+            
+            // Here you would typically send a DELETE request to the server
+            fetch(`/sales/delete/${saleId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove the row from the table
+                    button.closest('tr').remove();
+                    // Show success message
+                    showNotification('Sale deleted successfully', 'success');
+                } else {
+                    showNotification('Error deleting sale: ' + data.message, 'error');
+                    button.innerHTML = originalContent;
+                    button.disabled = false;
+                }
+            })
+            .catch(error => {
+                showNotification('Error deleting sale', 'error');
+                button.innerHTML = originalContent;
+                button.disabled = false;
+            });
+        }
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg text-white font-bold ${type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}

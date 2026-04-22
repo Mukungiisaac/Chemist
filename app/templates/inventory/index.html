@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Management - Chemist POS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header Section -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Inventory Management</h1>
+            <p class="text-gray-500 font-medium mt-1">Manage medicine stock, monitor expiry dates, and analyze procurement.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button class="bg-white border border-gray-200 px-4 py-2.5 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all">
+                <i class="fa-solid fa-download"></i>
+                Export
+            </button>
+            <button class="bg-white border border-gray-200 px-4 py-2.5 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all">
+                <i class="fa-solid fa-file-import"></i>
+                Bulk Import
+            </button>
+            <button onclick="openModal('addMedicineModal')" class="bg-sky-500 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-sky-600 shadow-lg shadow-sky-100 transition-all">
+                <i class="fa-solid fa-plus"></i>
+                Add New Medicine
+            </button>
+        </div>
+    </div>
+
+    <!-- Inventory Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center text-xl">
+                <i class="fa-solid fa-pills"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Medicines</p>
+                <h3 class="text-2xl font-extrabold text-gray-800">1,240</h3>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center text-xl">
+                <i class="fa-solid fa-box-open"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Out of Stock</p>
+                <h3 class="text-2xl font-extrabold text-gray-800">14</h3>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center text-xl">
+                <i class="fa-solid fa-calendar-xmark"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Near Expiry</p>
+                <h3 class="text-2xl font-extrabold text-gray-800">8</h3>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-xl">
+                <i class="fa-solid fa-sack-dollar"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Stock Value</p>
+                <h3 class="text-2xl font-extrabold text-gray-800">Ksh 42,850</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Table -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col lg:flex-row">
+        <div class="flex-1 p-8">
+            <!-- Filter Bar -->
+            <form method="GET" action="{{ url_for('inventory.index') }}" class="flex flex-wrap items-center gap-4 mb-8">
+                <div class="flex items-center gap-2 text-sm font-bold text-gray-700">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Filters:</span>
+                </div>
+                <div class="relative flex-1 min-w-[240px]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" name="q" value="{{ query_text or '' }}" placeholder="Search medicine, SKU, category, supplier..." class="w-full pl-10 pr-4 py-2 bg-gray-50 border-none rounded-lg text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+                <select name="category" class="bg-gray-50 border-none rounded-lg px-4 py-2 text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                    <option value="">Category: All</option>
+                    {% for cat in categories or [] %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+                <select name="status" class="bg-gray-50 border-none rounded-lg px-4 py-2 text-xs font-bold text-gray-500 focus:ring-2 focus:ring-sky-500 outline-none">
+                    <option value="">Status: All</option>
+                    <option value="in" {% if selected_status == 'in' %}selected{% endif %}>In Stock</option>
+                    <option value="low" {% if selected_status == 'low' %}selected{% endif %}>Low Stock</option>
+                    <option value="out" {% if selected_status == 'out' %}selected{% endif %}>Out of Stock</option>
+                </select>
+                <button type="submit" class="bg-sky-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-sky-600 transition-all">Apply</button>
+                <a href="{{ url_for('inventory.index') }}" class="text-xs font-bold text-sky-500 hover:underline">Reset Filters</a>
+            </form>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-50">
+                            <th class="pb-4 pr-4"><input type="checkbox" class="rounded"></th>
+                            <th class="pb-4">Medicine Name</th>
+                            <th class="pb-4">Category</th>
+                            <th class="pb-4">Buying Price</th>
+                            <th class="pb-4">Stock</th>
+                            <th class="pb-4">Expiry Date</th>
+                            <th class="pb-4 text-right">ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% for med in medicines %}
+                        {% set med_name = med.name %}
+                        {% set med_sku = med.sku if med.sku is defined else 'N/A' %}
+                        {% set med_category = med.category if med.category is defined else med.cat %}
+                        {% set med_qty = med.quantity if med.quantity is defined else med.stock %}
+                        {% set med_price = med.buying_price if med.buying_price is defined else med.buy %}
+                        {% set med_expiry = med.expiry_date.strftime('%Y-%m-%d') if med.expiry_date is defined and med.expiry_date else (med.exp if med.exp is defined else '-') %}
+                        <tr class="group hover:bg-gray-50 transition-colors">
+                            <td class="py-5 pr-4"><input type="checkbox" class="rounded"></td>
+                            <td class="py-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 bg-gray-50 text-gray-400 rounded-lg flex items-center justify-center text-sm">
+                                        <i class="fa-solid fa-capsules"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-gray-800">{{ med_name }}</p>
+                                        <p class="text-[10px] font-medium text-gray-400 uppercase">{{ med_sku }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-5">
+                                <span class="px-2 py-1 bg-gray-100 rounded-md text-[10px] font-bold text-gray-500">{{ med_category }}</span>
+                            </td>
+                            <td class="py-5 text-sm font-semibold text-gray-600">Ksh {{ "%.2f"|format(med_price) }}</td>
+                            <td class="py-5">
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-gray-800">{{ med_qty }}</span>
+                                    {% if med_qty <= 0 %}
+                                    <span class="text-[9px] font-bold text-gray-600 uppercase tracking-tighter bg-gray-100 px-1 rounded inline-block w-fit">OUT</span>
+                                    {% elif med_qty <= 15 %}
+                                    <span class="text-[9px] font-bold text-rose-500 uppercase tracking-tighter bg-rose-50 px-1 rounded inline-block w-fit">LOW</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="py-5">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-regular fa-calendar text-[10px] text-gray-400"></i>
+                                    <span class="text-xs font-bold text-gray-600">{{ med_expiry }}</span>
+                                </div>
+                            </td>
+                            <td class="py-5 text-right">
+                                <div class="flex justify-end gap-2">
+                                    <button onclick="viewMedicine('{{ med_name }}', '{{ med_sku }}', '{{ med_qty }}')" class="w-8 h-8 rounded-lg hover:bg-white hover:shadow-sm text-gray-300 hover:text-sky-500 transition-all" title="View Details">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                    {% if med.id %}
+                                    <button onclick="editMedicine('{{ med.id if med.id is defined else '' }}', '{{ med_name }}', '{{ med_category }}', '{{ med_price }}', '{{ med_qty }}')" class="w-8 h-8 rounded-lg hover:bg-white hover:shadow-sm text-gray-300 hover:text-sky-500 transition-all" title="Edit Medicine">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    {% else %}
+                                    <button disabled class="w-8 h-8 rounded-lg bg-gray-100 text-gray-200 cursor-not-allowed" title="Sample Data">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    {% endif %}
+                                    <button onclick="printLabel('{{ med_name }}', '{{ med_sku }}')" class="w-8 h-8 rounded-lg hover:bg-white hover:shadow-sm text-gray-300 hover:text-sky-500 transition-all" title="Print Label">
+                                        <i class="fa-solid fa-print"></i>
+                                    </button>
+                                    {% if med.id %}
+                                    <button onclick="deleteMedicine('{{ med.id }}', '{{ med_name }}')" class="w-8 h-8 rounded-lg hover:bg-white hover:shadow-sm text-gray-300 hover:text-rose-500 transition-all" title="Delete Medicine">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                    {% else %}
+                                    <button disabled class="w-8 h-8 rounded-lg bg-gray-100 text-gray-200 cursor-not-allowed" title="Sample Data">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="py-10 text-center text-gray-400 font-medium">No medicines found for the current search/filter.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="mt-8 flex items-center justify-between border-t border-gray-50 pt-6">
+                <p class="text-xs font-medium text-gray-400">Showing 1-4 of 1,240 results</p>
+                <div class="flex items-center gap-2">
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 bg-gray-50">1</button>
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all">2</button>
+                    <button class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all">3</button>
+                    <button class="px-3 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 hover:bg-gray-50 transition-all uppercase">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Detail Panel -->
+        <aside class="w-full lg:w-80 bg-gray-50 border-l border-gray-100 p-8">
+            <div class="flex items-center justify-between mb-8">
+                <h3 id="detailName" class="text-lg font-bold text-gray-800">Select Medicine</h3>
+                <button class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-chevron-down"></i></button>
+            </div>
+            <p id="detailSku" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-8">SKU: ---</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-white p-4 rounded-2xl border border-gray-100">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase mb-1">Total Stock</p>
+                    <p id="detailStock" class="text-lg font-extrabold text-gray-800">0 Units</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-100">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase mb-1">Net Margin</p>
+                    <p class="text-lg font-extrabold text-emerald-500">58%</p>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div>
+                    <h4 class="text-[11px] font-bold text-sky-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group"></i>
+                        Active Batches
+                    </h4>
+                    <div class="space-y-3">
+                        <div class="bg-white p-4 rounded-xl border border-gray-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold text-gray-700">B-8821</span>
+                                <span class="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded uppercase">Rack A-12</span>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-medium text-gray-400">
+                                <span>Qty: 200 Tablets</span>
+                                <span>Exp: 2024-05-20</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-[11px] font-bold text-sky-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        Movement Log
+                    </h4>
+                    <div class="space-y-4 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-100">
+                        <div class="relative pl-7">
+                            <div class="absolute left-1 top-1.5 w-2 h-2 bg-sky-500 rounded-full"></div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-[11px] font-bold text-gray-800">Sale Transaction</p>
+                                    <p class="text-[9px] text-gray-400">Today, 10:24 AM • Cashier Sarah</p>
+                                </div>
+                                <span class="text-xs font-bold text-rose-500">-12</span>
+                            </div>
+                        </div>
+                        <div class="relative pl-7">
+                            <div class="absolute left-1 top-1.5 w-2 h-2 bg-sky-500 rounded-full"></div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-[11px] font-bold text-gray-800">Restock Transaction</p>
+                                    <p class="text-[9px] text-gray-400">Yesterday • Admin John</p>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-500">+500</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 flex gap-2">
+                <button class="flex-1 bg-white border border-gray-200 py-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-file-lines"></i>
+                    Full Report
+                </button>
+                <button class="flex-1 bg-rose-50 border border-rose-100 py-3 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-100 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i>
+                    Decommission
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Operational Alerts -->
+    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-8 cursor-pointer">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-800">Operational Alerts (3 Action Items)</h3>
+            </div>
+            <i class="fa-solid fa-chevron-down text-gray-300"></i>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="p-6 bg-orange-50 rounded-2xl border border-orange-100">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-10 h-10 bg-white text-orange-500 rounded-full flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-boxes-packing"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Procurement Needed</p>
+                        <p class="text-[10px] font-medium text-orange-600">4 items below reorder level</p>
+                    </div>
+                </div>
+                <p class="text-[10px] text-orange-400 font-medium mb-4">(Metformin, Paracetamol...)</p>
+                <button class="text-[11px] font-bold text-orange-600 hover:underline">Generate PO</button>
+            </div>
+
+            <div class="p-6 bg-rose-50 rounded-2xl border border-rose-100">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-10 h-10 bg-white text-rose-500 rounded-full flex items-center justify-center text-lg">
+                        <i class="fa-regular fa-calendar-times"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Expiry Deadline</p>
+                        <p class="text-[10px] font-medium text-rose-600">8 items expiring within 30 days</p>
+                    </div>
+                </div>
+                <p class="text-[10px] text-rose-400 font-medium mb-4">Recommend removal.</p>
+                <button class="text-[11px] font-bold text-rose-600 hover:underline">Decommission All</button>
+            </div>
+
+            <div class="p-6 bg-sky-50 rounded-2xl border border-sky-100">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-10 h-10 bg-white text-sky-500 rounded-full flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-circle-info"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Price Update Info</p>
+                        <p class="text-[10px] font-medium text-sky-600">Supplier rates updated for Insulin</p>
+                    </div>
+                </div>
+                <p class="text-[10px] text-sky-400 font-medium mb-4">Review Price</p>
+                <button class="text-[11px] font-bold text-sky-600 hover:underline">Review Price</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Medicine Modal (Skeleton) -->
+<div id="addMedicineModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-6">
+    <div class="bg-white w-full max-w-2xl rounded-3xl p-10 overflow-hidden relative">
+        <button onclick="closeModal('addMedicineModal')" class="absolute right-8 top-8 text-gray-300 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        <h2 class="text-2xl font-bold text-gray-800 mb-8">Add New Medicine</h2>
+        <form class="grid grid-cols-2 gap-6" action="{{ url_for('inventory.index') }}" method="POST">
+            <div class="col-span-2">
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Medicine Name</label>
+                <input type="text" name="name" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Category</label>
+                <select name="category" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                    <option value="Antibiotics">Antibiotics</option>
+                    <option value="Analgesics">Analgesics</option>
+                    <option value="Vitamins">Vitamins</option>
+                    <option value="Cardiology">Cardiology</option>
+                    <option value="Dermatology">Dermatology</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Quantity</label>
+                <input type="number" name="quantity" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div class="col-span-2">
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Buying Price (Ksh)</label>
+                <input type="number" step="0.01" name="buying_price" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Expiry Date</label>
+                <input type="date" name="expiry_date" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Supplier</label>
+                <input type="text" name="supplier" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div class="col-span-2 mt-4">
+                <button type="submit" class="w-full bg-sky-500 text-white font-bold py-4 rounded-2xl hover:bg-sky-600 transition-all shadow-lg shadow-sky-100">Save Medicine</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const inventoryEditUrlTemplate = "{{ url_for('inventory.edit', id=0) }}";
+    const inventoryDeleteUrlTemplate = "{{ url_for('inventory.delete', id=0) }}";
+
+    function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+        document.getElementById(id).classList.add('flex');
+    }
+    
+    function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+    }
+
+    function viewMedicine(name, sku, stock) {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6';
+        modal.innerHTML = `
+            <div class="bg-white w-full max-w-2xl rounded-3xl p-8 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Medicine Details</h2>
+                    <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-gray-50 p-4 rounded-xl">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-1">Medicine Name</p>
+                            <p class="text-lg font-bold text-gray-800">${name}</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-xl">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-1">SKU</p>
+                            <p class="text-lg font-bold text-gray-800">${sku}</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-xl">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-1">Stock Level</p>
+                            <p class="text-lg font-bold ${stock < 15 ? 'text-rose-500' : 'text-emerald-500'}">${stock} units</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-xl">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-1">Status</p>
+                            <p class="text-lg font-bold ${stock < 15 ? 'text-rose-500' : 'text-emerald-500'}">${stock < 15 ? 'Low Stock' : 'In Stock'}</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="this.closest('.fixed').remove(); editMedicine('', '${name}', '', '', '${stock}')" class="flex-1 bg-sky-500 text-white py-3 rounded-xl font-bold hover:bg-sky-600 transition-all">
+                            Edit Medicine
+                        </button>
+                        <button onclick="printLabel('${name}', '${sku}')" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-200 transition-all">
+                            Print Label
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    function editMedicine(id, name, category, buyingPrice, quantity) {
+        const safeId = String(id || '').trim();
+        const formAction = safeId
+            ? inventoryEditUrlTemplate.replace(/0$/, safeId)
+            : '#';
+
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6';
+        modal.innerHTML = `
+            <div class="bg-white w-full max-w-2xl rounded-3xl p-8 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Edit Medicine</h2>
+                    <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <form class="grid grid-cols-2 gap-6" action="${formAction}" method="POST">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Medicine Name</label>
+                        <input type="text" name="name" value="${name}" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Category</label>
+                        <select name="category" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="Antibiotics" ${category === 'Antibiotics' ? 'selected' : ''}>Antibiotics</option>
+                            <option value="Analgesics" ${category === 'Analgesics' ? 'selected' : ''}>Analgesics</option>
+                            <option value="Vitamins" ${category === 'Vitamins' ? 'selected' : ''}>Vitamins</option>
+                            <option value="Cardiology" ${category === 'Cardiology' ? 'selected' : ''}>Cardiology</option>
+                            <option value="Dermatology" ${category === 'Dermatology' ? 'selected' : ''}>Dermatology</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Quantity</label>
+                        <input type="number" name="quantity" value="${quantity}" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Buying Price (Ksh)</label>
+                        <input type="number" step="0.01" name="buying_price" value="${buyingPrice}" required class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div class="col-span-2 mt-4 flex gap-3">
+                        <button type="button" onclick="this.closest('.fixed').remove()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-4 rounded-2xl hover:bg-gray-200 transition-all">Cancel</button>
+                        <button type="submit" ${safeId ? '' : 'disabled'} class="flex-1 bg-sky-500 text-white font-bold py-4 rounded-2xl hover:bg-sky-600 transition-all shadow-lg shadow-sky-100 ${safeId ? '' : 'opacity-60 cursor-not-allowed'}">Update Medicine</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    function printLabel(name, sku) {
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Medicine Label - ${name}</title>
+                    <style>
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            padding: 20px; 
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            min-height: 100vh;
+                            margin: 0;
+                        }
+                        .label { 
+                            border: 2px solid #000; 
+                            padding: 20px; 
+                            width: 300px;
+                            text-align: center;
+                        }
+                        .medicine-name { 
+                            font-weight: bold; 
+                            font-size: 18px; 
+                            margin-bottom: 10px;
+                        }
+                        .sku { 
+                            font-size: 14px; 
+                            margin-bottom: 15px;
+                        }
+                        .barcode {
+                            font-family: 'Courier New', monospace;
+                            font-size: 24px;
+                            letter-spacing: 2px;
+                            margin: 15px 0;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="label">
+                        <div class="medicine-name">${name}</div>
+                        <div class="sku">SKU: ${sku}</div>
+                        <div class="barcode">||||| |||| |||||</div>
+                        <div style="font-size: 12px; margin-top: 15px;">
+                            Chemist POS<br>
+                            ${new Date().toLocaleDateString()}
+                        </div>
+                    </div>
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    function deleteMedicine(id, name) {
+        if (confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
+            const button = event.target.closest('button');
+            const originalContent = button.innerHTML;
+            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            button.disabled = true;
+            
+            fetch(inventoryDeleteUrlTemplate.replace(/0$/, String(id)), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    button.closest('tr').remove();
+                    showNotification('Medicine deleted successfully', 'success');
+                } else {
+                    showNotification('Error deleting medicine', 'error');
+                    button.innerHTML = originalContent;
+                    button.disabled = false;
+                }
+            })
+            .catch(error => {
+                showNotification('Error deleting medicine', 'error');
+                button.innerHTML = originalContent;
+                button.disabled = false;
+            });
+        }
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg text-white font-bold ${type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}

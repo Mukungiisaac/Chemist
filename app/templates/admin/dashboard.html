@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Chemist POS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header Section -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+            <p class="text-gray-500 font-medium mt-1">Pharmacy overview and operational analytics for {{ date_today if date_today else 'May 24, 2024' }}.</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <button class="bg-white border border-gray-200 px-4 py-2.5 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all">
+                <i class="fa-regular fa-file-pdf"></i>
+                Generate PDF Report
+            </button>
+            <a href="{{ url_for('sales.pos') }}" class="bg-sky-500 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-sky-600 shadow-lg shadow-sky-100 transition-all">
+                <i class="fa-solid fa-plus"></i>
+                Open POS Terminal
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-1 rounded-md text-xs font-bold">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                    +12.4%
+                </div>
+            </div>
+            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Today's Sales</p>
+            <h2 class="text-3xl font-extrabold text-gray-800">Ksh 4,285.50</h2>
+            <p class="text-[10px] text-gray-400 font-medium mt-2">From 128 transactions</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-1 rounded-md text-xs font-bold">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                    +5.2%
+                </div>
+            </div>
+            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Net Profit</p>
+            <h2 class="text-3xl font-extrabold text-gray-800">Ksh 1,120.20</h2>
+            <p class="text-[10px] text-gray-400 font-medium mt-2">Margin: 26.1%</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-box-archive"></i>
+                </div>
+            </div>
+            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Inventory Items</p>
+            <h2 class="text-3xl font-extrabold text-gray-800">2,482</h2>
+            <p class="text-[10px] text-gray-400 font-medium mt-2">18 items low in stock</p>
+        </div>
+
+        <div class="bg-rose-50 p-6 rounded-2xl border border-rose-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-10 h-10 bg-rose-100 text-rose-500 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+            <p class="text-[11px] font-bold text-rose-400 uppercase tracking-wider mb-1">Expired Medicines</p>
+            <h2 class="text-3xl font-extrabold text-rose-600">12</h2>
+            <p class="text-[10px] text-rose-400 font-medium mt-2">Critical: Requires immediate removal</p>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Revenue Insights -->
+        <div class="lg:col-span-2 bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-800">Revenue Insights</h3>
+                    <p class="text-xs text-gray-400 font-medium">Performance trends across various pharmacy departments.</p>
+                </div>
+                <div class="flex items-center bg-gray-50 p-1 rounded-xl">
+                    <button class="px-4 py-1.5 text-[11px] font-bold text-gray-400 hover:text-gray-600">Daily</button>
+                    <button class="px-4 py-1.5 text-[11px] font-bold bg-white text-gray-800 shadow-sm rounded-lg">Weekly</button>
+                    <button class="px-4 py-1.5 text-[11px] font-bold text-gray-400 hover:text-gray-600">Monthly</button>
+                </div>
+            </div>
+            <div class="h-64">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Selling Products -->
+        <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+            <h3 class="text-lg font-bold text-gray-800 mb-1">Top Selling Products</h3>
+            <p class="text-xs text-gray-400 font-medium mb-8">High-volume movers this week.</p>
+            
+            <div class="space-y-6">
+                {% for prod in (top_products or [
+                    {'name': 'Metformin 850mg', 'val': 85},
+                    {'name': 'Atorvastatin 20mg', 'val': 70},
+                    {'name': 'Lisinopril 10mg', 'val': 45}
+                ]) %}
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-gray-700">{{ prod.name }}</span>
+                    </div>
+                    <div class="w-full bg-gray-100 h-8 rounded-lg overflow-hidden">
+                        <div class="bg-sky-500 h-full rounded-r-lg" style="width: {{ prod.val }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Expiring Stock & Shortcuts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Expiring Stock Alerts -->
+        <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center">
+                        <i class="fa-regular fa-clock"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-800">Expiring Stock Alerts</h3>
+                </div>
+                <a href="#" class="text-[11px] font-bold text-sky-500 uppercase tracking-wider hover:underline">View All</a>
+            </div>
+
+            <div class="space-y-4">
+                {% for alert in (alerts or [
+                    {'name': 'Insulin Glargine', 'batch': 'BN-9821', 'days': 7, 'color': 'rose'},
+                    {'name': 'Clopidogrel 75mg', 'batch': 'BN-4432', 'days': 12, 'color': 'rose'},
+                    {'name': 'Azithromycin 250mg', 'batch': 'BN-1109', 'days': 24, 'color': 'orange'},
+                    {'name': 'Cetirizine Syrup', 'batch': 'BN-8871', 'days': 28, 'color': 'orange'}
+                ]) %}
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-2xl group hover:bg-white hover:shadow-md transition-all border border-transparent hover:border-gray-100">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-{{ alert.color }}-100 text-{{ alert.color }}-500 rounded-full flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">{{ alert.name }}</p>
+                            <p class="text-[10px] font-medium text-gray-400">Batch: {{ alert.batch }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="px-3 py-1 bg-{{ alert.color }}-500 text-white text-[10px] font-bold rounded-lg">{{ alert.days }} DAYS LEFT</span>
+                        <button class="text-gray-300 group-hover:text-gray-600">
+                            <i class="fa-solid fa-ellipsis"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Operational Shortcuts -->
+        <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+            <h3 class="text-lg font-bold text-gray-800 mb-1">Operational Shortcuts</h3>
+            <p class="text-xs text-gray-400 font-medium mb-8">Common administrative tasks for quick access.</p>
+
+            <div id="shortcutGrid" class="grid grid-cols-2 gap-4">
+                <a href="{{ url_for('inventory.index') }}" class="p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 group transition-all">
+                    <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-white group-hover:shadow-sm">
+                        <i class="fa-solid fa-plus-circle"></i>
+                    </div>
+                    <p class="text-sm font-bold text-gray-800">Add New Stock</p>
+                    <p class="text-[10px] text-gray-400 font-medium">Register new medicines</p>
+                </a>
+
+                <a href="{{ url_for('sales.history') }}" class="p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 group transition-all">
+                    <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-white group-hover:shadow-sm">
+                        <i class="fa-regular fa-file-lines"></i>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">Sales History</p>
+                            <p class="text-[10px] text-gray-400 font-medium">View all transactions</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-[10px] text-gray-300"></i>
+                    </div>
+                </a>
+
+                <a href="{{ url_for('settings.index') }}" class="p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 group transition-all text-left">
+                    <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-white group-hover:shadow-sm">
+                        <i class="fa-solid fa-users-gear"></i>
+                    </div>
+                    <p class="text-sm font-bold text-gray-800">Manage Staff</p>
+                    <p class="text-[10px] text-gray-400 font-medium">Update role permissions</p>
+                </a>
+
+                <a href="{{ url_for('customer.index') }}" class="p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 group transition-all text-left">
+                    <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-white group-hover:shadow-sm">
+                        <i class="fa-solid fa-medal"></i>
+                    </div>
+                    <p class="text-sm font-bold text-gray-800">Loyalty Program</p>
+                    <p class="text-[10px] text-gray-400 font-medium">Manage customer points</p>
+                </a>
+            </div>
+            
+            <button id="addShortcutBtn" class="w-full mt-4 p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 flex flex-col items-center justify-center group transition-all">
+                <div class="w-8 h-8 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center mb-2 group-hover:bg-white">
+                    <i class="fa-solid fa-plus"></i>
+                </div>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Add Custom Shortcut</p>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="shortcutModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 p-6">
+    <div class="bg-white w-full max-w-md rounded-3xl p-8 relative">
+        <button id="closeShortcutModal" class="absolute right-6 top-6 text-gray-300 hover:text-gray-600">
+            <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+        <h3 class="text-xl font-bold text-gray-800 mb-1">Add Custom Shortcut</h3>
+        <p class="text-xs text-gray-400 mb-6">Create a quick link for your most-used action.</p>
+        <form id="shortcutForm" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Title</label>
+                <input id="shortcutTitle" type="text" required class="w-full bg-gray-50 rounded-xl border-none px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">URL</label>
+                <input id="shortcutUrl" type="text" placeholder="/inventory or https://..." required class="w-full bg-gray-50 rounded-xl border-none px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Icon (Font Awesome class)</label>
+                <input id="shortcutIcon" type="text" value="fa-solid fa-link" class="w-full bg-gray-50 rounded-xl border-none px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div class="pt-2">
+                <button type="submit" class="w-full bg-sky-500 text-white py-3 rounded-xl text-sm font-bold hover:bg-sky-600 transition-all">Save Shortcut</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const shortcutStorageKey = 'chemist_custom_shortcuts_v1';
+    const shortcutGrid = document.getElementById('shortcutGrid');
+    const addShortcutBtn = document.getElementById('addShortcutBtn');
+    const shortcutModal = document.getElementById('shortcutModal');
+    const closeShortcutModal = document.getElementById('closeShortcutModal');
+    const shortcutForm = document.getElementById('shortcutForm');
+    const shortcutTitle = document.getElementById('shortcutTitle');
+    const shortcutUrl = document.getElementById('shortcutUrl');
+    const shortcutIcon = document.getElementById('shortcutIcon');
+
+    function openShortcutModal() {
+        shortcutModal.classList.remove('hidden');
+        shortcutModal.classList.add('flex');
+        shortcutTitle.focus();
+    }
+
+    function closeModal() {
+        shortcutModal.classList.add('hidden');
+        shortcutModal.classList.remove('flex');
+        shortcutForm.reset();
+        shortcutIcon.value = 'fa-solid fa-link';
+    }
+
+    function getSavedShortcuts() {
+        try {
+            return JSON.parse(localStorage.getItem(shortcutStorageKey)) || [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function saveShortcuts(shortcuts) {
+        localStorage.setItem(shortcutStorageKey, JSON.stringify(shortcuts));
+    }
+
+    function normalizeUrl(url) {
+        const value = (url || '').trim();
+        if (!value) return '#';
+        if (value.startsWith('/')) return value;
+        if (value.startsWith('http://') || value.startsWith('https://')) return value;
+        return `/${value}`;
+    }
+
+    function createShortcutCard(shortcut, index) {
+        const card = document.createElement('div');
+        card.className = 'relative';
+        card.innerHTML = `
+            <a href="${shortcut.url}" class="block p-6 border-2 border-slate-50 border-dashed rounded-2xl hover:border-sky-200 hover:bg-sky-50 group transition-all text-left">
+                <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-white group-hover:shadow-sm">
+                    <i class="${shortcut.icon}"></i>
+                </div>
+                <p class="text-sm font-bold text-gray-800">${shortcut.title}</p>
+                <p class="text-[10px] text-gray-400 font-medium">Custom shortcut</p>
+            </a>
+            <button data-remove-shortcut="${index}" class="absolute top-3 right-3 w-6 h-6 rounded-full bg-white text-gray-300 hover:text-rose-500 hover:shadow-sm transition-all" title="Remove shortcut">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        `;
+        return card;
+    }
+
+    function renderCustomShortcuts() {
+        shortcutGrid.querySelectorAll('[data-custom-shortcut]').forEach(el => el.remove());
+        const shortcuts = getSavedShortcuts();
+        shortcuts.forEach((shortcut, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.setAttribute('data-custom-shortcut', '1');
+            wrapper.appendChild(createShortcutCard(shortcut, index));
+            shortcutGrid.appendChild(wrapper);
+        });
+        shortcutGrid.querySelectorAll('[data-remove-shortcut]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.getAttribute('data-remove-shortcut'));
+                const data = getSavedShortcuts();
+                data.splice(idx, 1);
+                saveShortcuts(data);
+                renderCustomShortcuts();
+            });
+        });
+    }
+
+    addShortcutBtn.addEventListener('click', openShortcutModal);
+    closeShortcutModal.addEventListener('click', closeModal);
+    shortcutModal.addEventListener('click', (event) => {
+        if (event.target === shortcutModal) closeModal();
+    });
+    shortcutForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const title = (shortcutTitle.value || '').trim();
+        const url = normalizeUrl(shortcutUrl.value);
+        const icon = (shortcutIcon.value || 'fa-solid fa-link').trim();
+        if (!title || !url) return;
+        const data = getSavedShortcuts();
+        data.push({ title, url, icon });
+        saveShortcuts(data);
+        renderCustomShortcuts();
+        closeModal();
+    });
+    renderCustomShortcuts();
+
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    
+    const gradientRevenue = ctx.createLinearGradient(0, 0, 0, 400);
+    gradientRevenue.addColorStop(0, 'rgba(14, 165, 233, 0.2)');
+    gradientRevenue.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+    const gradientProfit = ctx.createLinearGradient(0, 0, 0, 400);
+    gradientProfit.addColorStop(0, 'rgba(14, 165, 233, 0.4)');
+    gradientProfit.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [
+                {
+                    label: 'Revenue',
+                    data: [3100, 2800, 4400, 4100, 5800, 5500, 4300],
+                    borderColor: '#0ea5e9',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#0ea5e9',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: gradientRevenue
+                },
+                {
+                    label: 'Profit',
+                    data: [1200, 900, 1500, 1400, 1900, 1700, 1300],
+                    borderColor: '#0ea5e9',
+                    borderDash: [5, 5],
+                    borderWidth: 2,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#0ea5e9',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.4,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 20,
+                        font: { size: 11, weight: 'bold' }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#1e293b',
+                    padding: 12,
+                    titleFont: { size: 12, weight: 'bold' },
+                    bodyFont: { size: 12 },
+                    displayColors: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9', drawBorder: false },
+                    ticks: {
+                        color: '#94a3b8',
+                        font: { size: 10, weight: 'bold' },
+                        callback: function(value) { return 'Ksh ' + value; }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: {
+                        color: '#94a3b8',
+                        font: { size: 10, weight: 'bold' }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

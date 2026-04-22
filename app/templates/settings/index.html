@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Chemist POS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">Settings</h1>
+        <p class="text-gray-500 font-medium mt-1">Configure pharmacy preferences used across the system.</p>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-8">
+        <form method="POST" action="{{ url_for('settings.index') }}" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Pharmacy Name</label>
+                <input type="text" name="pharmacy_name" required value="{{ settings_values.pharmacy_name }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Currency Symbol</label>
+                <input type="text" name="currency_symbol" required value="{{ settings_values.currency_symbol }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Currency Code</label>
+                <input type="text" name="currency_code" required value="{{ settings_values.currency_code }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Tax Rate (%)</label>
+                <input type="number" step="0.01" min="0" name="tax_rate" required value="{{ settings_values.tax_rate }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Low Stock Threshold</label>
+                <input type="number" min="0" name="low_stock_threshold" required value="{{ settings_values.low_stock_threshold }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Receipt Prefix</label>
+                <input type="text" name="receipt_prefix" required value="{{ settings_values.receipt_prefix }}" class="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div class="md:col-span-2 pt-2">
+                <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider">Theme Colors</h3>
+                <p class="text-xs text-gray-400 mt-1">Changing these values updates the whole system theme.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Primary Color</label>
+                <div class="flex items-center gap-3">
+                    <input type="color" data-color-picker="primary_color" value="{{ settings_values.primary_color }}" class="h-11 w-14 rounded-xl border-none bg-gray-50 cursor-pointer">
+                    <input type="text" name="primary_color" data-color-input="primary_color" required value="{{ settings_values.primary_color }}" class="flex-1 bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Primary Color (Dark Hover)</label>
+                <div class="flex items-center gap-3">
+                    <input type="color" data-color-picker="primary_color_dark" value="{{ settings_values.primary_color_dark }}" class="h-11 w-14 rounded-xl border-none bg-gray-50 cursor-pointer">
+                    <input type="text" name="primary_color_dark" data-color-input="primary_color_dark" required value="{{ settings_values.primary_color_dark }}" class="flex-1 bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Primary Soft Background</label>
+                <div class="flex items-center gap-3">
+                    <input type="color" data-color-picker="primary_color_soft" value="{{ settings_values.primary_color_soft }}" class="h-11 w-14 rounded-xl border-none bg-gray-50 cursor-pointer">
+                    <input type="text" name="primary_color_soft" data-color-input="primary_color_soft" required value="{{ settings_values.primary_color_soft }}" class="flex-1 bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Success Color</label>
+                <div class="flex items-center gap-3">
+                    <input type="color" data-color-picker="success_color" value="{{ settings_values.success_color }}" class="h-11 w-14 rounded-xl border-none bg-gray-50 cursor-pointer">
+                    <input type="text" name="success_color" data-color-input="success_color" required value="{{ settings_values.success_color }}" class="flex-1 bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Danger Color</label>
+                <div class="flex items-center gap-3">
+                    <input type="color" data-color-picker="danger_color" value="{{ settings_values.danger_color }}" class="h-11 w-14 rounded-xl border-none bg-gray-50 cursor-pointer">
+                    <input type="text" name="danger_color" data-color-input="danger_color" required value="{{ settings_values.danger_color }}" class="flex-1 bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 uppercase tracking-wide focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+            </div>
+
+            <div class="md:col-span-2 bg-gray-50 border border-gray-100 rounded-2xl p-5">
+                <h4 class="text-sm font-bold text-gray-700">Suggested Blended Colors</h4>
+                <p class="text-xs text-gray-400 mt-1 mb-4">Suggestions update as you pick colors. Click any suggestion to apply.</p>
+                <div id="blendSuggestions" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+            </div>
+
+            <div class="md:col-span-2 pt-2">
+                <button type="submit" class="bg-sky-500 text-white px-8 py-3 rounded-xl text-sm font-bold hover:bg-sky-600 transition-all shadow-lg shadow-sky-100">
+                    Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function normalizeHex(value) {
+        if (!value) return '';
+        let color = value.trim().toLowerCase();
+        if (!color.startsWith('#')) color = `#${color}`;
+        if (/^#[0-9a-f]{3}$/.test(color)) {
+            color = `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}`;
+        }
+        return color;
+    }
+
+    function isValidHex(value) {
+        return /^#[0-9a-f]{6}$/.test(value);
+    }
+
+    function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        return {
+            r: parseInt(clean.substring(0, 2), 16),
+            g: parseInt(clean.substring(2, 4), 16),
+            b: parseInt(clean.substring(4, 6), 16)
+        };
+    }
+
+    function rgbToHex(rgb) {
+        const toHex = (v) => v.toString(16).padStart(2, '0');
+        return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+    }
+
+    function blend(hexA, hexB, weight) {
+        const a = hexToRgb(hexA);
+        const b = hexToRgb(hexB);
+        return rgbToHex({
+            r: Math.round(a.r * (1 - weight) + b.r * weight),
+            g: Math.round(a.g * (1 - weight) + b.g * weight),
+            b: Math.round(a.b * (1 - weight) + b.b * weight),
+        });
+    }
+
+    function setColorField(field, value) {
+        const input = document.querySelector(`[data-color-input="${field}"]`);
+        const picker = document.querySelector(`[data-color-picker="${field}"]`);
+        if (!input || !picker) return;
+        input.value = value;
+        picker.value = value;
+        input.classList.toggle('ring-2', !isValidHex(value));
+        input.classList.toggle('ring-rose-400', !isValidHex(value));
+    }
+
+    function getColorField(field) {
+        const input = document.querySelector(`[data-color-input="${field}"]`);
+        const normalized = normalizeHex(input ? input.value : '');
+        return isValidHex(normalized) ? normalized : null;
+    }
+
+    function updateSuggestions() {
+        const primary = getColorField('primary_color');
+        const primaryDark = getColorField('primary_color_dark');
+        const success = getColorField('success_color');
+        const danger = getColorField('danger_color');
+        const wrap = document.getElementById('blendSuggestions');
+        if (!wrap) return;
+
+        if (!primary || !primaryDark || !success || !danger) {
+            wrap.innerHTML = '<p class="text-xs text-gray-400 md:col-span-3">Enter valid hex values to view blend suggestions.</p>';
+            return;
+        }
+
+        const suggestions = [
+            { label: 'Soft Primary', field: 'primary_color_soft', value: blend(primary, '#ffffff', 0.84) },
+            { label: 'Hover Primary', field: 'primary_color_dark', value: blend(primary, '#000000', 0.16) },
+            { label: 'Primary + Success', field: 'success_color', value: blend(primary, success, 0.45) },
+            { label: 'Primary + Danger', field: 'danger_color', value: blend(primary, danger, 0.45) },
+            { label: 'Success Soft', field: 'success_color', value: blend(success, '#ffffff', 0.18) },
+            { label: 'Danger Soft', field: 'danger_color', value: blend(danger, '#ffffff', 0.18) },
+        ];
+
+        wrap.innerHTML = suggestions.map((item) => `
+            <button type="button" data-suggestion-field="${item.field}" data-suggestion-color="${item.value}"
+                class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-all text-left">
+                <span>
+                    <span class="block text-[11px] text-gray-400 uppercase tracking-wide">${item.label}</span>
+                    <span class="text-sm font-bold text-gray-700">${item.value}</span>
+                </span>
+                <span class="w-8 h-8 rounded-lg border border-gray-200" style="background:${item.value}"></span>
+            </button>
+        `).join('');
+
+        wrap.querySelectorAll('[data-suggestion-field]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const field = btn.getAttribute('data-suggestion-field');
+                const color = btn.getAttribute('data-suggestion-color');
+                setColorField(field, color);
+                updateSuggestions();
+            });
+        });
+    }
+
+    document.querySelectorAll('[data-color-picker]').forEach((picker) => {
+        picker.addEventListener('input', () => {
+            const field = picker.getAttribute('data-color-picker');
+            setColorField(field, normalizeHex(picker.value));
+            updateSuggestions();
+        });
+    });
+
+    document.querySelectorAll('[data-color-input]').forEach((input) => {
+        input.addEventListener('input', () => {
+            const field = input.getAttribute('data-color-input');
+            const color = normalizeHex(input.value);
+            if (isValidHex(color)) {
+                setColorField(field, color);
+            } else {
+                input.classList.add('ring-2', 'ring-rose-400');
+            }
+            updateSuggestions();
+        });
+        input.addEventListener('blur', () => {
+            const field = input.getAttribute('data-color-input');
+            const color = normalizeHex(input.value);
+            if (isValidHex(color)) setColorField(field, color);
+        });
+    });
+
+    updateSuggestions();
+</script>
+{% endblock %}
